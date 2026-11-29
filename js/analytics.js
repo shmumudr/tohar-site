@@ -8,7 +8,8 @@
  * - Google signals and ad personalization signals are off in the config.
  * - The choice is kept in localStorage ("tohar_consent"); any element with
  *   [data-consent-reset] reopens the banner.
- * - Events: whatsapp_click (every wa.me link), calculator_use (first change in
+ * - Events: telegram_click (every t.me link; whatsapp_click for a wa.me link),
+ *   calculator_use (first change in
  *   the calculator form on a page view).
  */
 (function () {
@@ -117,26 +118,27 @@
     if (!(t instanceof Element)) return;
     var reset = t.closest('[data-consent-reset]');
     if (reset) { e.preventDefault(); showBanner(); return; }
-    var a = t.closest('a[href*="wa.me/"]');
+    var a = t.closest('a[href*="t.me/"], a[href*="wa.me/"]');
     if (!a) return;
+    var eventName = a.href.indexOf('wa.me/') > -1 ? 'whatsapp_click' : 'telegram_click';
     var params = {
       link_location: linkLocation(a),
       page_language: he ? 'he' : 'en',
       transport_type: 'beacon'
     };
-    // The link opens WhatsApp in this tab, which unloads the page before
+    // The link opens Telegram in this tab, which unloads the page before
     // gtag.js has sent the event. For a plain click, wait for the hit
     // (event_callback), at most ~1s, then follow the link.
     var plain = e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey &&
       (!a.target || a.target === '_self');
-    if (!plain) { gtag('event', 'whatsapp_click', params); return; }
+    if (!plain) { gtag('event', eventName, params); return; }
     e.preventDefault();
     var href = a.href;
     var gone = false;
     var go = function () { if (gone) return; gone = true; window.location.href = href; };
     params.event_callback = go;
     params.event_timeout = 800;
-    gtag('event', 'whatsapp_click', params);
+    gtag('event', eventName, params);
     setTimeout(go, 1000);
   });
 
